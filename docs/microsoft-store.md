@@ -17,7 +17,7 @@ An individual account fits this project (a free, non-commercial app). It cannot 
 
 Partner Center → **Apps and games** → **New product** → **MSIX or PWA app** → enter **Profile Manager for AWS CLI** → **Check availability** → **Reserve product name**.
 
-> The app was first submitted as "AWS Profile Manager" and refused under policy **10.1.1.1 Inaccurate Representation** (December 2026): the name led with another company's service. "Profile Manager for AWS CLI" uses the "[product] for [AWS mark]" form that the [AWS Trademark Guidelines](https://aws.amazon.com/trademark-guidelines/) allow. To rename an existing product: **Product management** → **Manage app names** → reserve the new name, then pick it as **Product name** in the Store listing.
+> The app was first submitted as "AWS Profile Manager" and refused under policy **10.1.1.1 Inaccurate Representation** (December 2026): the name led with another company's service. "Profile Manager for AWS CLI" uses the "[product] for [AWS mark]" form that the [AWS Trademark Guidelines](https://aws.amazon.com/trademark-guidelines/) allow. Nothing had been published, so the app was submitted again as a new product with its own identity, instead of renaming the first one (9MSWB013FZSQ).
 >
 > The reserved name must match `app/src-tauri/windows/msix/AppxManifest.xml` exactly, in all three places: `Properties/DisplayName`, `VisualElements` and `StartupTask` (shown in Windows Settings → Startup).
 
@@ -27,7 +27,7 @@ Partner Center → the app → **Product management** → **Product identity**. 
 
 | GitHub variable | Product identity field | Example shape |
 | --- | --- | --- |
-| `MSIX_IDENTITY_NAME` | Package/Identity/Name | `Shalev396.AWSProfileManager` (permanent: it keeps the first reserved name) |
+| `MSIX_IDENTITY_NAME` | Package/Identity/Name | `Shalev396.ProfileManagerforAWSCLI` (fixed per product) |
 | `MSIX_PUBLISHER` | Package/Identity/Publisher | `CN=1A2B3C4D-…` |
 | `MSIX_PUBLISHER_DISPLAY_NAME` | Package/Properties/PublisherDisplayName | `Your Name` |
 | `MS_STORE_PRODUCT_ID` | Store ID | 12 characters, e.g. `9N…` |
@@ -82,7 +82,9 @@ The package declares `runFullTrust`. Paste this into the justification box:
 
 Notes for certification (same page). Paste:
 
-> The product name was changed from "AWS Profile Manager" after the 10.1.1.1 report. This is an unofficial, open-source utility that works only with the AWS Command Line Interface; "AWS CLI" is in the name only to say what it works with. It follows the "[product] for [AWS mark]" form in the Fair Use section of the AWS Trademark Guidelines, uses no AWS logos, and the description says the app is not affiliated with Amazon Web Services. Source: https://github.com/shalev396/ProfileManagerForAWSCLI
+> This app was reviewed before as "AWS Profile Manager" (Product ID 9MSWB013FZSQ, report of 12/14/2026). The only issue in that report was the product name, 10.1.1.1 Inaccurate Representation. We renamed the app to "Profile Manager for AWS CLI" everywhere, including the package, replaced the icon, which showed the letters "AWS", and created this new product so that the package identity matches the new name. The first product was never published. The features are the same.
+>
+> This is an unofficial, open-source utility that works only with the AWS Command Line Interface; "AWS CLI" is in the name only to say what it works with. It follows the "[product] for [AWS mark]" form in the Fair Use section of the AWS Trademark Guidelines, uses no AWS logos, and the description says the app is not affiliated with Amazon Web Services. Source: https://github.com/shalev396/ProfileManagerForAWSCLI
 >
 > Requires the AWS CLI v2 (https://aws.amazon.com/cli/) for sign-in. Without it the app opens and explains how to install it. No account is needed to open the app.
 
