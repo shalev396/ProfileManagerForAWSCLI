@@ -2,9 +2,12 @@
   <defs>
     <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#a970f5"/>
-      <stop offset="100%" stop-color="#6b21e0"/>
+      <stop offset="100%" stop-color="#4c1d95"/>
     </linearGradient>
   </defs>
   <rect width="1024" height="1024" rx="220" fill="url(#g)"/>
-  <text x="512" y="600" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="330" fill="#fff">AWS</text>
+  <rect x="330" y="214" width="500" height="420" rx="84" fill="#fff" opacity=".45"/>
+  <rect x="194" y="350" width="540" height="460" rx="92" fill="#fff"/>
+  <circle cx="464" cy="510" r="78" fill="#5b21b6"/>
+  <path d="M324 730a140 112 0 0 1 280 0z" fill="#5b21b6"/>
 </svg>

@@ -2,6 +2,7 @@
 
 **New name.** AWS Profile Manager is now **Profile Manager for AWS CLI**. It is the same app, and still an unofficial tool that is not affiliated with Amazon Web Services.
 
+- New icon: two profile cards instead of the letters "AWS".
 - Updates install themselves as before. Your profiles, sign-ins, logos and settings are kept, and *Start at login* stays on if you had it on.
 - Windows: the update removes the old "AWS Profile Manager" entry. If you pinned the app to the taskbar, pin it again.
 - macOS: an app that updates itself keeps its old file name in Applications; you can rename it.

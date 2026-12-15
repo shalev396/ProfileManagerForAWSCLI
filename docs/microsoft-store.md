@@ -82,7 +82,7 @@ The package declares `runFullTrust`. Paste this into the justification box:
 
 Notes for certification (same page). Paste:
 
-> The product name was changed from "AWS Profile Manager" after the 10.1.1.1 report. This is an unofficial, open-source utility that works only with the AWS Command Line Interface; "AWS CLI" is in the name only to say what it works with. It follows the "[product] for [AWS mark]" form in the Fair Use section of the AWS Trademark Guidelines, and the description says the app is not affiliated with Amazon Web Services. Source: https://github.com/shalev396/ProfileManagerForAWSCLI
+> The product name was changed from "AWS Profile Manager" after the 10.1.1.1 report. This is an unofficial, open-source utility that works only with the AWS Command Line Interface; "AWS CLI" is in the name only to say what it works with. It follows the "[product] for [AWS mark]" form in the Fair Use section of the AWS Trademark Guidelines, uses no AWS logos, and the description says the app is not affiliated with Amazon Web Services. Source: https://github.com/shalev396/ProfileManagerForAWSCLI
 >
 > Requires the AWS CLI v2 (https://aws.amazon.com/cli/) for sign-in. Without it the app opens and explains how to install it. No account is needed to open the app.
 
