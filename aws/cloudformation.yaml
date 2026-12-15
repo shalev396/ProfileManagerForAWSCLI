@@ -1,10 +1,10 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: 'AWS Profile Manager - Static Website Distribution Infrastructure'
+Description: 'Profile Manager for AWS CLI - Static Website Distribution Infrastructure'
 
 Parameters:
   ProjectName:
     Type: String
-    Default: aws-profile-manager
+    Default: profile-manager-for-aws-cli
     Description: Project name used for resource naming
 
   WebsiteBucketName:

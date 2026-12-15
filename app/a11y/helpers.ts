@@ -25,7 +25,7 @@ export async function openApp(page: Page, scenario: Scenario): Promise<void> {
   }, scenario);
   await page.addInitScript({ path: path.join(here, "tauri-mock.js") });
   await page.goto(APP_URL);
-  await expect(page.getByRole("heading", { name: "AWS Profile Manager" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Profile Manager for AWS CLI" })).toBeVisible();
 }
 
 /** Fails on any WCAG 2.1 A/AA violation, listing each rule and the offending elements. */

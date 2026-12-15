@@ -1,15 +1,15 @@
 [package]
-name = "aws-profile-manager"
+name = "profile-manager-for-aws-cli"
 version = "2.0.0"
 description = "Desktop app to manage and switch AWS CLI profiles"
 authors = ["Shalev Ben Moshe"]
 license = "MIT"
-repository = "https://github.com/shalev396/AWSProfileManager"
+repository = "https://github.com/shalev396/ProfileManagerForAWSCLI"
 edition = "2021"
 rust-version = "1.85"
 
 [lib]
-name = "aws_profile_manager_lib"
+name = "profile_manager_for_aws_cli_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]

@@ -36,12 +36,12 @@ function App() {
         <nav className="container">
           <img
             src="/logo.png"
-            alt="AWS Profile Manager"
+            alt="Profile Manager for AWS CLI"
             className="header-logo"
             width={36}
             height={36}
           />
-          <h1>AWS Profile Manager</h1>
+          <h1>Profile Manager for AWS CLI</h1>
         </nav>
       </header>
 
@@ -192,7 +192,7 @@ function App() {
           <div className="container">
             <h3>Privacy</h3>
             <p>
-              AWS Profile Manager collects no personal data and has no analytics or telemetry.
+              Profile Manager for AWS CLI collects no personal data and has no analytics or telemetry.
               Your profiles, settings and logos stay on your computer. The app connects only to
               AWS (to sign you in, through your AWS CLI and AWS&apos;s sign-in pages) and, for
               updates, to GitHub or the Microsoft Store. Sign-in tokens stay in the AWS CLI&apos;s
@@ -207,10 +207,10 @@ function App() {
 
       <footer>
         <div className="container">
-          <p>&copy; 2026 AWS Profile Manager. Open Source Project.</p>
+          <p>&copy; 2026 Profile Manager for AWS CLI. Open Source Project.</p>
           <p>
             <a
-              href="https://github.com/shalev396/AWSProfileManager"
+              href="https://github.com/shalev396/ProfileManagerForAWSCLI"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -218,7 +218,7 @@ function App() {
             </a>
             {" · "}
             <a
-              href="https://github.com/shalev396/AWSProfileManager/issues"
+              href="https://github.com/shalev396/ProfileManagerForAWSCLI/issues"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -277,7 +277,7 @@ function StoreNotice({ storePage }: { storePage: string }) {
           reinstalling it from the Microsoft Store:
           <span className="help-steps">
             1. <a href={installedAppsUrl}>Open Installed apps</a> (works only on Windows; or go to
-            Settings → Apps → Installed apps) and uninstall AWS Profile Manager.
+            Settings → Apps → Installed apps) and uninstall Profile Manager for AWS CLI.
             <br />
             2.{" "}
             <a href={storePage} target="_blank" rel="noopener noreferrer">

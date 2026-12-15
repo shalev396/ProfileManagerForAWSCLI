@@ -105,9 +105,9 @@ jobs:
         run: |
           set -euo pipefail
           # 1.x updates read latest.yml / latest-linux.yml / latest-mac.yml and download
-          # AWS-Profile-Manager-Setup.exe / .AppImage / .zip; 2.x updates read latest.json.
+          # Profile-Manager-for-AWS-CLI-Setup.exe / .AppImage / .zip; 2.x updates read latest.json.
           for f in latest.yml latest-linux.yml latest-mac.yml latest.json \
-                   AWS-Profile-Manager-Setup.exe AWS-Profile-Manager.AppImage AWS-Profile-Manager.zip \
+                   Profile-Manager-for-AWS-CLI-Setup.exe Profile-Manager-for-AWS-CLI.AppImage Profile-Manager-for-AWS-CLI.zip \
                    SHA256SUMS SHA256SUMS.asc; do
             [ -f "release/$f" ] || { echo "::error::missing release asset $f"; exit 1; }
           done
@@ -151,7 +151,7 @@ jobs:
             echo "## Microsoft Store update for $TAG"
             echo
             echo "1. Download the **tauri-msix** artifact from [this run]($RUN_URL) and unzip it."
-            echo "2. Partner Center → AWS Profile Manager → **Update** → **Packages**: remove the old package, add \`AWS-Profile-Manager.msix\`."
+            echo "2. Partner Center → Profile Manager for AWS CLI → **Update** → **Packages**: remove the old package, add \`Profile-Manager-for-AWS-CLI.msix\`."
             echo "3. Optionally fill in **What's new**, then **Submit for certification**."
             echo
             echo "Steps in docs/microsoft-store.md, section 5."

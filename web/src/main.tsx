@@ -18,7 +18,7 @@ if (/^\/privacy(\.html)?\/?$/.test(pathname) || (pathname === "/" && hash === "#
 }
 const isPrivacyPage = /^\/legal\/privacy\/?$/.test(window.location.pathname);
 if (isPrivacyPage) {
-  document.title = "Privacy Policy - AWS Profile Manager";
+  document.title = "Privacy Policy - Profile Manager for AWS CLI";
 }
 createRoot(rootEl).render(
   <StrictMode>

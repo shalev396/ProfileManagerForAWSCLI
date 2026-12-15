@@ -7,7 +7,7 @@ use windows::core::HSTRING;
 use windows::ApplicationModel::Activation::ActivationKind;
 use windows::ApplicationModel::{AppInstance, StartupTask, StartupTaskState};
 
-const TASK_ID: &str = "AwsProfileManagerStartup";
+const TASK_ID: &str = "ProfileManagerForAwsCliStartup";
 
 fn task() -> Result<StartupTask, String> {
     StartupTask::GetAsync(&HSTRING::from(TASK_ID))

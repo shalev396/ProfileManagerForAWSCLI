@@ -4,8 +4,8 @@
 // Usage: node tauri-latest-json.mjs <version> <assets-dir> <download-base-url>
 //
 // <assets-dir> holds the bundles under their release names, each with the .sig file Tauri wrote
-// next to it (bundle.createUpdaterArtifacts): AWS-Profile-Manager-Setup.exe (NSIS),
-// AWS-Profile-Manager.AppImage, AWS-Profile-Manager.app.tar.gz (universal macOS app). Renaming a
+// next to it (bundle.createUpdaterArtifacts): Profile-Manager-for-AWS-CLI-Setup.exe (NSIS),
+// Profile-Manager-for-AWS-CLI.AppImage, Profile-Manager-for-AWS-CLI.app.tar.gz (universal macOS app). Renaming a
 // bundle does not invalidate its signature: it covers the file's bytes only.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -17,10 +17,10 @@ if (!version || !dir || !base || !/^\d+\.\d+\.\d+$/.test(version)) {
 }
 
 const targets = [
-  ["windows-x86_64", "AWS-Profile-Manager-Setup.exe"],
-  ["linux-x86_64", "AWS-Profile-Manager.AppImage"],
-  ["darwin-x86_64", "AWS-Profile-Manager.app.tar.gz"],
-  ["darwin-aarch64", "AWS-Profile-Manager.app.tar.gz"],
+  ["windows-x86_64", "Profile-Manager-for-AWS-CLI-Setup.exe"],
+  ["linux-x86_64", "Profile-Manager-for-AWS-CLI.AppImage"],
+  ["darwin-x86_64", "Profile-Manager-for-AWS-CLI.app.tar.gz"],
+  ["darwin-aarch64", "Profile-Manager-for-AWS-CLI.app.tar.gz"],
 ];
 
 const platforms = {};
@@ -43,7 +43,7 @@ if (Object.keys(platforms).length === 0) {
 
 const manifest = {
   version,
-  notes: `See https://github.com/shalev396/AWSProfileManager/releases/tag/v${version}`,
+  notes: `See https://github.com/shalev396/ProfileManagerForAWSCLI/releases/tag/v${version}`,
   pub_date: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
   platforms,
 };

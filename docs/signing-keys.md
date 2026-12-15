@@ -2,7 +2,7 @@
 
 **Current keys** (already configured):
 
-- Release GPG key: `AWS Profile Manager release signing <shalev396@users.noreply.github.com>`, ed25519, expires 2029-12-10. Fingerprint **`78FA 8C16 91FC EE6D E0FE  A703 995F 3B97 C682 1762`**. Public key: [`docs/release-signing-key.asc`](release-signing-key.asc) and `https://awsprofilemanager.shalev396.com/release-signing-key.asc`.
+- Release GPG key: `AWS Profile Manager release signing <shalev396@users.noreply.github.com>`, ed25519, expires 2029-12-10. Fingerprint **`78FA 8C16 91FC EE6D E0FE  A703 995F 3B97 C682 1762`**. Public key: [`docs/release-signing-key.asc`](release-signing-key.asc) and `https://profilemanagerforawscli.shalev396.com/release-signing-key.asc`.
 - Tauri updater key: public key in `app/src-tauri/tauri.conf.json` → `plugins.updater.pubkey`.
 - GitHub secrets: `LINUX_GPG_PRIVATE_KEY`, `LINUX_GPG_PASSPHRASE`, `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Release runs fail if any is missing.
 
@@ -23,7 +23,7 @@ The Windows installer on GitHub (NSIS) stays unsigned: Windows warns about it. I
 
 **What it protects against:** someone replacing a file on the download page, a mirror or a proxy with a modified one. Users who check the signature notice; an attacker cannot make a valid signature without your private key.
 
-**What CI does with it** (`checksums` job in `.github/workflows/build-tauri.yml`, script `.github/scripts/sign-release.sh`): writes `SHA256SUMS` (the SHA-256 of every release file, all platforms), and detached signatures `SHA256SUMS.asc`, `AWS-Profile-Manager.AppImage.asc` and `AWS-Profile-Manager.deb.asc`. The key lives only in GitHub secrets and is loaded into a temporary keyring that is deleted after signing.
+**What CI does with it** (`checksums` job in `.github/workflows/build-tauri.yml`, script `.github/scripts/sign-release.sh`): writes `SHA256SUMS` (the SHA-256 of every release file, all platforms), and detached signatures `SHA256SUMS.asc`, `Profile-Manager-for-AWS-CLI.AppImage.asc` and `Profile-Manager-for-AWS-CLI.deb.asc`. The key lives only in GitHub secrets and is loaded into a temporary keyring that is deleted after signing.
 
 > Signatures embedded in the `.deb` (`dpkg-sig`, `debsigs`) are not used: `dpkg-sig` is unmaintained and was dropped from Debian, and `dpkg`/`apt` ignore `debsigs` signatures unless the user sets up a verification policy. A detached `.asc` is what people actually check.
 
@@ -32,7 +32,7 @@ The Windows installer on GitHub (NSIS) stays unsigned: Windows warns about it. I
 Needs GnuPG (Linux: preinstalled or `gnupg` package; macOS: `brew install gnupg`; Windows: Gpg4win).
 
 ```bash
-gpg --quick-gen-key "AWS Profile Manager releases <YOUR_EMAIL>" ed25519 sign 3y
+gpg --quick-gen-key "Profile Manager for AWS CLI releases <YOUR_EMAIL>" ed25519 sign 3y
 ```
 
 - `ed25519`: a modern, small, fast key type. `sign`: the key can only sign. `3y`: it expires in three years (you can extend it, see below).
@@ -42,7 +42,7 @@ gpg --quick-gen-key "AWS Profile Manager releases <YOUR_EMAIL>" ed25519 sign 3y
 Write down the **fingerprint** (40 hex characters) that this prints:
 
 ```bash
-gpg --list-keys --with-fingerprint "AWS Profile Manager releases"
+gpg --list-keys --with-fingerprint "Profile Manager for AWS CLI releases"
 ```
 
 ### Export it
@@ -70,7 +70,7 @@ rm release-signing-private.asc              # after saving it in Bitwarden (belo
 ### Publish the public key (all three places, so users can cross-check)
 
 1. **This repository:** commit `docs/release-signing-key.asc`.
-2. **The website:** copy the same file to `web/public/release-signing-key.asc` (served at `https://awsprofilemanager.shalev396.com/release-signing-key.asc`), and show the fingerprint on the page.
+2. **The website:** copy the same file to `web/public/release-signing-key.asc` (served at `https://profilemanagerforawscli.shalev396.com/release-signing-key.asc`), and show the fingerprint on the page.
 3. **GitHub:** your profile → Settings → SSH and GPG keys → New GPG key → paste the contents of `docs/release-signing-key.asc`. Anyone can then download it from `https://github.com/shalev396.gpg`.
 
 Put the fingerprint in the README too. A user who sees the same fingerprint in three places can trust the key.
@@ -80,10 +80,10 @@ Put the fingerprint in the README too. A user who sees the same fingerprint in t
 Download the file(s), `SHA256SUMS` and `SHA256SUMS.asc` from the release into one folder, then:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/shalev396/AWSProfileManager/main/docs/release-signing-key.asc | gpg --import && gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum -c --ignore-missing SHA256SUMS
+curl -fsSL https://raw.githubusercontent.com/shalev396/ProfileManagerForAWSCLI/main/docs/release-signing-key.asc | gpg --import && gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum -c --ignore-missing SHA256SUMS
 ```
 
-`Good signature from "AWS Profile Manager releases"` plus `OK` for each downloaded file means the files are exactly what CI built. (macOS has no `sha256sum`: use `shasum -a 256 -c --ignore-missing SHA256SUMS`.) The AppImage and `.deb` can also be checked one by one: `gpg --verify AWS-Profile-Manager.AppImage.asc AWS-Profile-Manager.AppImage`.
+`Good signature from "AWS Profile Manager release signing …"` (the key was made before the app was renamed) plus `OK` for each downloaded file means the files are exactly what CI built. (macOS has no `sha256sum`: use `shasum -a 256 -c --ignore-missing SHA256SUMS`.) The AppImage and `.deb` can also be checked one by one: `gpg --verify Profile-Manager-for-AWS-CLI.AppImage.asc Profile-Manager-for-AWS-CLI.AppImage`.
 
 ### Before it expires, or if it leaks
 

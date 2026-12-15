@@ -4,8 +4,8 @@
  */
 export const MS_STORE_PRODUCT_ID = '';
 
-const SITE_HOST = 'awsprofilemanager.shalev396.com';
-const GITHUB_REPO = 'https://github.com/shalev396/AWSProfileManager';
+const SITE_HOST = 'profilemanagerforawscli.shalev396.com';
+const GITHUB_REPO = 'https://github.com/shalev396/ProfileManagerForAWSCLI';
 const GITHUB_RELEASE_BASE = `${GITHUB_REPO}/releases/latest/download`;
 
 export type Platform = 'mac' | 'windows' | 'linux';
@@ -17,19 +17,19 @@ export interface DownloadFile {
 
 /** The macOS download (unchanged). */
 export const macDownload: DownloadFile = {
-  url: `${GITHUB_RELEASE_BASE}/AWS-Profile-Manager.dmg`,
+  url: `${GITHUB_RELEASE_BASE}/Profile-Manager-for-AWS-CLI.dmg`,
   label: 'Download DMG',
 };
 
 /** Unsigned installer on GitHub: the Windows download until the Store listing exists. */
 export const windowsGithubDownload: DownloadFile = {
-  url: `${GITHUB_RELEASE_BASE}/AWS-Profile-Manager-Setup.exe`,
+  url: `${GITHUB_RELEASE_BASE}/Profile-Manager-for-AWS-CLI-Setup.exe`,
   label: 'Download EXE',
 };
 
 export const linuxDownloads: DownloadFile[] = [
-  { url: `${GITHUB_RELEASE_BASE}/AWS-Profile-Manager.AppImage`, label: 'Download AppImage' },
-  { url: `${GITHUB_RELEASE_BASE}/AWS-Profile-Manager.deb`, label: 'Download .deb' },
+  { url: `${GITHUB_RELEASE_BASE}/Profile-Manager-for-AWS-CLI.AppImage`, label: 'Download AppImage' },
+  { url: `${GITHUB_RELEASE_BASE}/Profile-Manager-for-AWS-CLI.deb`, label: 'Download .deb' },
 ];
 
 /** How to check a Linux download against SHA256SUMS and the project's GPG key. */

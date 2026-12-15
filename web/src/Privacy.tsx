@@ -1,4 +1,4 @@
-const REPO = 'https://github.com/shalev396/AWSProfileManager';
+const REPO = 'https://github.com/shalev396/ProfileManagerForAWSCLI';
 
 export const PRIVACY_EFFECTIVE_DATE = 'December 11, 2026';
 
@@ -11,12 +11,12 @@ export default function Privacy() {
           <a href="/" className="home-link">
             <img
               src="/logo.png"
-              alt="AWS Profile Manager"
+              alt="Profile Manager for AWS CLI"
               className="header-logo"
               width={36}
               height={36}
             />
-            <h1>AWS Profile Manager</h1>
+            <h1>Profile Manager for AWS CLI</h1>
           </a>
         </nav>
       </header>
@@ -27,7 +27,7 @@ export default function Privacy() {
           <p className="policy-date">Effective {PRIVACY_EFFECTIVE_DATE}</p>
 
           <p>
-            AWS Profile Manager is a free, open-source desktop app for Windows, macOS and Linux
+            Profile Manager for AWS CLI is a free, open-source desktop app for Windows, macOS and Linux
             that manages AWS CLI profiles. This page explains what the app and this website do
             with your information. The short version: <strong>the developer collects nothing</strong>.
             The app has no account, no analytics, no telemetry, no crash reporting and no ads, and
@@ -210,14 +210,14 @@ export default function Privacy() {
           </p>
 
           <p className="policy-back">
-            <a href="/">← Back to AWS Profile Manager</a>
+            <a href="/">← Back to Profile Manager for AWS CLI</a>
           </p>
         </div>
       </main>
 
       <footer>
         <div className="container">
-          <p>&copy; 2026 AWS Profile Manager. Open Source Project.</p>
+          <p>&copy; 2026 Profile Manager for AWS CLI. Open Source Project.</p>
           <p className="disclaimer">
             Not affiliated with, endorsed by, or sponsored by Amazon Web Services (AWS) or
             Amazon.com, Inc.

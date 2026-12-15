@@ -4,10 +4,10 @@
 //
 // Usage: node electron-updater-manifests.mjs <version> <assets-dir>
 //
-// <assets-dir> must hold the 2.x files under the names 1.x expects (electron-builder
-// artifactName values): AWS-Profile-Manager-Setup.exe (Tauri NSIS installer),
-// AWS-Profile-Manager.AppImage, AWS-Profile-Manager.zip (zipped, signed .app) and optionally
-// AWS-Profile-Manager.dmg. A manifest is written for every platform whose file is present.
+// <assets-dir> must hold the 2.x files under their release names (1.x downloads whatever names
+// the manifests list): Profile-Manager-for-AWS-CLI-Setup.exe (Tauri NSIS installer),
+// Profile-Manager-for-AWS-CLI.AppImage, Profile-Manager-for-AWS-CLI.zip (zipped, signed .app) and optionally
+// Profile-Manager-for-AWS-CLI.dmg. A manifest is written for every platform whose file is present.
 // Format: the same as electron-builder writes (sha512 = base64 of the SHA-512 digest).
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, statSync, writeFileSync } from "node:fs";
@@ -55,7 +55,7 @@ async function write(manifest, names) {
   console.log(`wrote ${manifest}`);
 }
 
-await write("latest.yml", ["AWS-Profile-Manager-Setup.exe"]);
-await write("latest-linux.yml", ["AWS-Profile-Manager.AppImage"]);
+await write("latest.yml", ["Profile-Manager-for-AWS-CLI-Setup.exe"]);
+await write("latest-linux.yml", ["Profile-Manager-for-AWS-CLI.AppImage"]);
 // Squirrel.Mac installs the zip; the dmg entry is informational (electron-builder lists both).
-await write("latest-mac.yml", ["AWS-Profile-Manager.zip", "AWS-Profile-Manager.dmg"]);
+await write("latest-mac.yml", ["Profile-Manager-for-AWS-CLI.zip", "Profile-Manager-for-AWS-CLI.dmg"]);

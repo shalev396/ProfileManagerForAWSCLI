@@ -165,7 +165,10 @@ fn opt_string(v: &Value, key: &str) -> Option<String> {
 impl SsoClient {
     pub fn new() -> Self {
         let http = reqwest::Client::builder()
-            .user_agent(concat!("aws-profile-manager/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!(
+                "profile-manager-for-aws-cli/",
+                env!("CARGO_PKG_VERSION")
+            ))
             .timeout(Duration::from_secs(30))
             .https_only(true)
             .build()
@@ -206,7 +209,7 @@ impl SsoClient {
             .oidc_post(
                 region,
                 "client/register",
-                json!({"clientName": "AWS Profile Manager", "clientType": "public"}),
+                json!({"clientName": "Profile Manager for AWS CLI", "clientType": "public"}),
             )
             .await?;
         let client_id = opt_string(&v, "clientId")
