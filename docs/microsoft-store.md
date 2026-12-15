@@ -2,7 +2,7 @@
 
 Why the Store: Microsoft signs the package, so Windows users install without the SmartScreen / Smart App Control warning, and no code-signing certificate has to be bought. The Store also updates the app. The unsigned Windows installer on GitHub stays only so 1.x installs can update themselves.
 
-What CI already does: the **Build (Microsoft Store MSIX)** job in `.github/workflows/build-tauri.yml` builds the Store flavour (`--features store`: no self-updater, start at login through the MSIX startup task) and packages `AWS-Profile-Manager.msix`, unsigned, as the `tauri-msix` artifact. Packaging files: `app/src-tauri/windows/msix/`.
+What CI already does: the **Build (Microsoft Store MSIX)** job in `.github/workflows/build-tauri.yml` builds the Store flavour (`--features store`: no self-updater, start at login through the MSIX startup task) and packages `Profile-Manager-for-AWS-CLI.msix`, unsigned, as the `tauri-msix` artifact. Packaging files: `app/src-tauri/windows/msix/`.
 
 ## 1. Create the developer account (free, about 15 minutes)
 
@@ -15,9 +15,11 @@ An individual account fits this project (a free, non-commercial app). It cannot 
 
 ## 2. Reserve the name
 
-Partner Center → **Apps and games** → **New product** → **MSIX or PWA app** → enter **AWS Profile Manager** → **Check availability** → **Reserve product name**.
+Partner Center → **Apps and games** → **New product** → **MSIX or PWA app** → enter **Profile Manager for AWS CLI** → **Check availability** → **Reserve product name**.
 
-> Names containing someone else's trademark can be refused in certification ("AWS" belongs to Amazon). If that happens, reserve a descriptive name such as **Profile Manager for AWS CLI**, and change only `DisplayName` in `app/src-tauri/windows/msix/AppxManifest.xml` (both places) to match the reserved name exactly.
+> The app was first submitted as "AWS Profile Manager" and refused under policy **10.1.1.1 Inaccurate Representation** (December 2026): the name led with another company's service. "Profile Manager for AWS CLI" uses the "[product] for [AWS mark]" form that the [AWS Trademark Guidelines](https://aws.amazon.com/trademark-guidelines/) allow. To rename an existing product: **Product management** → **Manage app names** → reserve the new name, then pick it as **Product name** in the Store listing.
+>
+> The reserved name must match `app/src-tauri/windows/msix/AppxManifest.xml` exactly, in all three places: `Properties/DisplayName`, `VisualElements` and `StartupTask` (shown in Windows Settings → Startup).
 
 ## 3. Copy the product identity into GitHub
 
@@ -25,7 +27,7 @@ Partner Center → the app → **Product management** → **Product identity**. 
 
 | GitHub variable | Product identity field | Example shape |
 | --- | --- | --- |
-| `MSIX_IDENTITY_NAME` | Package/Identity/Name | `12345YourName.AWSProfileManager` |
+| `MSIX_IDENTITY_NAME` | Package/Identity/Name | `Shalev396.AWSProfileManager` (permanent: it keeps the first reserved name) |
 | `MSIX_PUBLISHER` | Package/Identity/Publisher | `CN=1A2B3C4D-…` |
 | `MSIX_PUBLISHER_DISPLAY_NAME` | Package/Properties/PublisherDisplayName | `Your Name` |
 | `MS_STORE_PRODUCT_ID` | Store ID | 12 characters, e.g. `9N…` |
@@ -45,9 +47,9 @@ Partner Center → the app → **Start your submission**. Fill in the sections b
 ### Properties
 
 - Category: **Developer tools**. Subcategory: none.
-- Privacy policy URL: **https://awsprofilemanager.shalev396.com/legal/privacy**
-- Website: **https://awsprofilemanager.shalev396.com**
-- Support contact info: **https://github.com/shalev396/AWSProfileManager/issues**
+- Privacy policy URL: **https://profilemanagerforawscli.shalev396.com/legal/privacy**
+- Website: **https://profilemanagerforawscli.shalev396.com**
+- Support contact info: **https://github.com/shalev396/ProfileManagerForAWSCLI/issues**
 - Product declarations: tick **"This product has been tested to meet accessibility guidelines"**; leave the others unticked. Why it is true:
   - **Automated, on every pull request:** the **Accessibility (WCAG 2.1 AA)** job in `build-tauri.yml` runs axe-core (rules tagged `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) in Chromium on every app screen and dialog: the profile list (empty, and with AWS sign-in, IAM Identity Center and legacy key accounts), the update, start-at-login and Store recommendation banners, Settings, the add and edit account form (both sign-in methods), the security notice, the confirm dialogs, and both sign-in prompts. It uses the real React UI with the Tauri backend mocked (`app/a11y/`), and also checks the website home page and `/legal/privacy`. Any violation fails the job, so nothing can be merged with one.
   - **Keyboard, also automated:** every dialog takes focus when it opens, keeps Tab and Shift+Tab inside, closes on Escape (except the IAM Identity Center prompt, which closes when the browser sign-in ends), and gives focus back to the button that opened it.
@@ -68,25 +70,31 @@ The app signs in to AWS and calls the AWS CLI; it has no social, chat or locatio
 
 ### Packages
 
-1. Run the **Build Tauri App** workflow (GitHub → Actions → Build Tauri App → Run workflow), wait for **Build (Microsoft Store MSIX)**, and download the **tauri-msix** artifact (a zip containing `AWS-Profile-Manager.msix`).
-2. Drag `AWS-Profile-Manager.msix` onto the **Packages** page. Partner Center validates it (identity values must match step 3, or it is rejected right away).
+1. Run the **Build Tauri App** workflow (GitHub → Actions → Build Tauri App → Run workflow), wait for **Build (Microsoft Store MSIX)**, and download the **tauri-msix** artifact (a zip containing `Profile-Manager-for-AWS-CLI.msix`).
+2. Drag `Profile-Manager-for-AWS-CLI.msix` onto the **Packages** page. Partner Center validates it (identity values must match step 3, or it is rejected right away).
 3. Device family: **Desktop** only.
 
 ### Submission options → Restricted capabilities
 
 The package declares `runFullTrust`. Paste this into the justification box:
 
-> AWS Profile Manager is a desktop utility for the AWS Command Line Interface. It needs full trust for two things the AppContainer sandbox does not allow: (1) it starts the user's installed AWS CLI (aws.exe) as a child process to sign in and to read the signed-in identity, and (2) it reads and writes the user's AWS configuration files in %USERPROFILE%\.aws (config and credentials), which the AWS CLI and other AWS tools use. It does not install drivers or services, does not modify system settings, and only accesses files the user's AWS tools already use.
+> Profile Manager for AWS CLI is a desktop utility for the AWS Command Line Interface. It needs full trust for two things the AppContainer sandbox does not allow: (1) it starts the user's installed AWS CLI (aws.exe) as a child process to sign in and to read the signed-in identity, and (2) it reads and writes the user's AWS configuration files in %USERPROFILE%\.aws (config and credentials), which the AWS CLI and other AWS tools use. It does not install drivers or services, does not modify system settings, and only accesses files the user's AWS tools already use.
 
-Notes for certification (same page, optional): *"Requires the AWS CLI v2 (https://aws.amazon.com/cli/) for sign-in. Without it the app opens and explains how to install it. No account is needed to open the app."*
+Notes for certification (same page). Paste:
+
+> The product name was changed from "AWS Profile Manager" after the 10.1.1.1 report. This is an unofficial, open-source utility that works only with the AWS Command Line Interface; "AWS CLI" is in the name only to say what it works with. It follows the "[product] for [AWS mark]" form in the Fair Use section of the AWS Trademark Guidelines, and the description says the app is not affiliated with Amazon Web Services. Source: https://github.com/shalev396/ProfileManagerForAWSCLI
+>
+> Requires the AWS CLI v2 (https://aws.amazon.com/cli/) for sign-in. Without it the app opens and explains how to install it. No account is needed to open the app.
 
 ### Store listing (English)
 
 **Description** (paste):
 
+> Requires the AWS CLI v2 (a separate, free download from Amazon Web Services). This is an unofficial tool for it.
+>
 > Switch the default AWS CLI profile in one click, from the system tray.
 >
-> AWS Profile Manager keeps your AWS CLI profiles in one place and makes the one you pick the default, so you don't need --profile on every command. Profiles use browser sign-in (AWS sign-in or IAM Identity Center) instead of long-lived access keys, and the app shows how long until each one needs signing in again.
+> Profile Manager for AWS CLI keeps your AWS CLI profiles in one place and makes the one you pick the default, so you don't need --profile on every command. Profiles use browser sign-in (AWS sign-in or IAM Identity Center) instead of long-lived access keys, and the app shows how long until each one needs signing in again.
 >
 > • One-click switching from the tray icon
 > • Browser sign-in: AWS sign-in (aws login) and IAM Identity Center (SSO)
@@ -95,7 +103,7 @@ Notes for certification (same page, optional): *"Requires the AWS CLI v2 (https:
 > • Your own logo per account
 > • Works with the standard AWS CLI files in your user folder
 >
-> Requires the AWS CLI v2. Not affiliated with, endorsed by, or sponsored by Amazon Web Services or Amazon.com, Inc.
+> Not affiliated with, endorsed by, or sponsored by Amazon Web Services or Amazon.com, Inc.
 
 **Short description:** `Switch the default AWS CLI profile from the system tray, with browser sign-in instead of access keys.`
 
@@ -111,7 +119,7 @@ Removes long-lived access keys from your computer
 Custom logo per account
 ```
 
-**Search terms** (up to 7): `AWS`, `AWS CLI`, `profile`, `credentials`, `SSO`, `IAM Identity Center`, `developer tools`
+**Search terms** (up to 7): `profile switcher`, `credentials`, `SSO`, `command line`, `cloud`, `system tray`, `developer tools`. Do not add AWS product names: Store policy does not allow other products' titles as search terms.
 
 **Copyright and trademark info:** `© 2026 Shalev Ben Moshe. MIT License. AWS is a trademark of Amazon.com, Inc. or its affiliates.`
 
@@ -137,7 +145,7 @@ CI builds the Store package on every release but does not upload it. The Store s
 
 For each release (about 2 minutes):
 
-1. GitHub → **Actions** → the **Release** run for the new version → download the **tauri-msix** artifact and unzip it (`AWS-Profile-Manager.msix`). The run summary links to it. Artifacts are kept for 90 days.
+1. GitHub → **Actions** → the **Release** run for the new version → download the **tauri-msix** artifact and unzip it (`Profile-Manager-for-AWS-CLI.msix`). The run summary links to it. Artifacts are kept for 90 days.
 2. Partner Center → the app → **Update** (or **Start update**) → **Packages**: remove the old package and add the new `.msix`. Its version is `<release version>.0`, so it is always higher than the last one.
 3. **Store listings** → **What's new in this version**: paste the release notes (optional).
 4. **Submit for certification**.

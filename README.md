@@ -1,4 +1,4 @@
-# AWS Profile Manager
+# Profile Manager for AWS CLI
 
 > **Disclaimer:** This is an unofficial, community-built tool. It is not affiliated with, endorsed by, or sponsored by Amazon Web Services (AWS) or Amazon.com, Inc. "AWS" and related names are trademarks of Amazon.com, Inc.
 
@@ -10,7 +10,7 @@ Desktop app to manage AWS CLI profiles. Switch between multiple AWS accounts fro
 
 You can install the desktop app from the download page:
 
-- **Download page:** [Install AWS Profile Manager](https://awsprofilemanager.shalev396.com) — get the latest installers for Windows, macOS, and Linux.
+- **Download page:** [Install Profile Manager for AWS CLI](https://profilemanagerforawscli.shalev396.com) — get the latest installers for Windows, macOS, and Linux.
 - **Windows:** the Microsoft Store build is recommended (signed by Microsoft). The installer on GitHub is not code-signed, so Windows warns about it.
 - **Linux:** the AppImage and `.deb` are signed with the project's GPG key; see [verifying a download](docs/signing-keys.md#how-users-verify-a-download-linux-macos-windows-with-gpg4win).
 
@@ -69,7 +69,7 @@ Merging a pull request into `main` (any change under `app/`, the workflows or `.
 3. `build-tauri.yml` lints, tests and builds all platforms, then writes `latest.json` (2.x updates), `latest.yml` / `latest-linux.yml` / `latest-mac.yml` (1.x updates), `SHA256SUMS` and the GPG signatures.
 4. If everything succeeded the assets are uploaded and the release is published; otherwise the draft and its tag are deleted.
 
-Release assets: `AWS-Profile-Manager-Setup.exe`, `AWS-Profile-Manager.dmg`, `AWS-Profile-Manager.zip`, `AWS-Profile-Manager.app.tar.gz`, `AWS-Profile-Manager.AppImage`, `AWS-Profile-Manager.deb`, the `.sig` updater signatures, `latest*.yml`, `latest.json`, `SHA256SUMS`, and `.asc` GPG signatures. The Microsoft Store package is never a release asset; once the `MSIX_*` variables exist the release run also builds it as a workflow artifact, and once the `MS_STORE_*` secrets exist it submits it to the Store for certification after the GitHub release is published (the first Store submission is made by hand; see [docs/microsoft-store.md](docs/microsoft-store.md)).
+Release assets: `Profile-Manager-for-AWS-CLI-Setup.exe`, `Profile-Manager-for-AWS-CLI.dmg`, `Profile-Manager-for-AWS-CLI.zip`, `Profile-Manager-for-AWS-CLI.app.tar.gz`, `Profile-Manager-for-AWS-CLI.AppImage`, `Profile-Manager-for-AWS-CLI.deb`, the `.sig` updater signatures, `latest*.yml`, `latest.json`, `SHA256SUMS`, and `.asc` GPG signatures. The Microsoft Store package is never a release asset; once the `MSIX_*` variables exist the release run also builds it as a workflow artifact, and once the `MS_STORE_*` secrets exist it submits it to the Store for certification after the GitHub release is published (the first Store submission is made by hand; see [docs/microsoft-store.md](docs/microsoft-store.md)).
 
 ### Size and memory compared with the Electron build
 
@@ -92,7 +92,7 @@ All signing is free apart from the existing Apple membership: macOS uses the App
 
 On Windows the recommended download is the Microsoft Store: the Store signs the package, so users get no SmartScreen / Smart App Control warning and no code-signing certificate has to be bought. The installers on GitHub stay unsigned and show that warning, so the website's Windows button should point to the Store once the listing is live.
 
-**The Store build.** CI's **Build (Microsoft Store MSIX)** job (`msix` in `build-tauri.yml`) builds the app with the `store` Cargo feature (`npx tauri build --no-bundle --features store`) and packages it with the Windows SDK (`app/src-tauri/windows/msix/build-msix.ps1`, manifest `AppxManifest.xml` next to it). The job uploads `AWS-Profile-Manager.msix` as the `tauri-msix` artifact, **unsigned**: the Store signs it. Compared with the GitHub build it:
+**The Store build.** CI's **Build (Microsoft Store MSIX)** job (`msix` in `build-tauri.yml`) builds the app with the `store` Cargo feature (`npx tauri build --no-bundle --features store`) and packages it with the Windows SDK (`app/src-tauri/windows/msix/build-msix.ps1`, manifest `AppxManifest.xml` next to it). The job uploads `Profile-Manager-for-AWS-CLI.msix` as the `tauri-msix` artifact, **unsigned**: the Store signs it. Compared with the GitHub build it:
 
 - never updates itself (Store policy; the Store updates it), so the update banner never appears;
 - turns start at login on and off through the MSIX `windows.startupTask` (the registry Run key does not work for packaged apps); if the user turned it off in *Settings → Apps → Startup*, the app says so instead;
@@ -105,17 +105,19 @@ On Windows the recommended download is the Microsoft Store: the Store signs the 
 
 ```powershell
 cd app\src-tauri\windows\msix
-.\build-msix.ps1 -Exe ..\..\target\release\aws-profile-manager.exe -Version 2.0.0 -OutDir out
-.\sign-msix-test.ps1 -Msix out\AWS-Profile-Manager.msix -Publisher "CN=AWSProfileManagerTest"
+.\build-msix.ps1 -Exe ..\..\target\release\profile-manager-for-aws-cli.exe -Version 2.0.0 -OutDir out
+.\sign-msix-test.ps1 -Msix out\Profile-Manager-for-AWS-CLI.msix -Publisher "CN=ProfileManagerForAWSCLITest"
 ```
 
 `sign-msix-test.ps1` signs with a self-signed certificate and explains how to trust it once. Never upload a test-signed package. Don't install the Store build and the GitHub build side by side; they would both run in the tray.
 
 ## Upgrading from 1.x
 
-Version 2.0 is the same app rebuilt on Tauri (smaller and lighter; see the table above). It keeps the 1.x identity (bundle ID `com.shalev396.aws-profile-manager`, product name "AWS Profile Manager", release asset names), so it installs over 1.x.
+Version 2.0 is the same app rebuilt on Tauri (smaller and lighter; see the table above). It keeps the 1.x bundle ID (`com.shalev396.aws-profile-manager`), so it installs over 1.x.
 
-**How you get it.** 1.x updates itself: its updater (electron-updater) reads `latest.yml` / `latest-mac.yml` / `latest-linux.yml` from the GitHub release, and every 2.x release ships those files pointing at the 2.x installers under the 1.x asset names (`release.yml`). You can also download 2.0 from the [download page](https://awsprofilemanager.shalev396.com) and run it.
+**The name.** The app was called "AWS Profile Manager" up to 2.0.1 and is "Profile Manager for AWS CLI" from 2.0.2. The bundle ID, the app-data folder and the keyring entry keep the old name on purpose: changing them would lose profiles and saved sign-ins. Updates from 2.0.0 and 2.0.1 replace the old installation and keep *Start at login* (`windows/hooks.nsh` on Windows, `lib.rs` on macOS and Linux, `replaces`/`conflicts` in the `.deb`).
+
+**How you get it.** 1.x updates itself: its updater (electron-updater) reads `latest.yml` / `latest-mac.yml` / `latest-linux.yml` from the GitHub release, and every 2.x release ships those files pointing at the 2.x installers (`release.yml`). You can also download 2.0 from the [download page](https://profilemanagerforawscli.shalev396.com) and run it.
 
 - **Windows:** the 2.0 installer closes 1.x, removes the 1.x installation with its own uninstaller (your data is kept), and moves *Start at login* over if it was on. If 1.x was installed "for all users", its uninstaller needs administrator rights; if that is refused, uninstall 1.x from *Installed apps* yourself. electron-updater cannot install a Store app, so 1.x always updates to the GitHub build; once a Store product id is configured, that build recommends switching to the Store build.
 - **macOS:** the 1.x updater only accepts 2.0 if it is signed by the same Apple Developer ID team. Otherwise download the `.dmg` and replace the app in *Applications*.
@@ -259,4 +261,4 @@ The main goal: **if this computer is compromised while you are signed out, nothi
 
 ## Support
 
-- [GitHub Issues](https://github.com/shalev396/AWSProfileManager/issues)
+- [GitHub Issues](https://github.com/shalev396/ProfileManagerForAWSCLI/issues)
