@@ -1,4 +1,4 @@
-# AWS Profile Manager – Infrastructure
+# Profile Manager for AWS CLI – Infrastructure
 
 > **Disclaimer:** This is an unofficial, community-built tool. It is not affiliated with, endorsed by, or sponsored by Amazon Web Services (AWS) or Amazon.com, Inc.
 
@@ -24,9 +24,9 @@ From the repo root:
 cd aws
 aws cloudformation deploy \
   --template-file cloudformation.yaml \
-  --stack-name aws-profile-manager-infra \
+  --stack-name profile-manager-for-aws-cli \
   --parameter-overrides \
-    ProjectName=aws-profile-manager \
+    ProjectName=profile-manager-for-aws-cli \
     WebsiteBucketName=YOUR-UNIQUE-WEBSITE-BUCKET \
     DomainName=downloads.example.com \
     HostedZoneId=Z0XXXXXXXX \
@@ -43,7 +43,7 @@ Get outputs (your URLs and IDs):
 
 ```bash
 aws cloudformation describe-stacks \
-  --stack-name aws-profile-manager-infra \
+  --stack-name profile-manager-for-aws-cli \
   --query 'Stacks[0].Outputs' \
   --output table
 ```
@@ -54,7 +54,7 @@ aws cloudformation describe-stacks \
 
 ## Installers
 
-Application binaries (`.exe`, `.dmg`, `.AppImage`) are published automatically to GitHub Releases on every push to `main`. The website download buttons link directly to `https://github.com/shalev396/AWSProfileManager/releases/latest/download/...`.
+Application binaries (`.exe`, `.dmg`, `.AppImage`) are published automatically to GitHub Releases on every push to `main`. The website download buttons link directly to `https://github.com/shalev396/ProfileManagerForAWSCLI/releases/latest/download/...`.
 
 ## GitHub Actions
 
@@ -65,5 +65,5 @@ To have CI deploy the site, configure **Settings > Secrets and variables > Actio
 Empty the S3 bucket, then:
 
 ```bash
-aws cloudformation delete-stack --stack-name aws-profile-manager-infra
+aws cloudformation delete-stack --stack-name profile-manager-for-aws-cli
 ```
