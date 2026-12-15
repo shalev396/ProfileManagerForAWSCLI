@@ -122,7 +122,7 @@ fn default_icon(app: &AppHandle) -> Option<Image<'static>> {
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("AWS Profile Manager")
+        .tooltip("Profile Manager for AWS CLI")
         .on_menu_event(on_menu_event);
     if let Some(icon) = default_icon(app) {
         builder = builder.icon(icon);
@@ -156,7 +156,7 @@ pub fn refresh(app: &AppHandle) {
     let _ = tray.set_icon(icon);
     let tooltip = match active_acc {
         Some(a) => format!("AWS Active: {}", label(a)),
-        None => "AWS Profile Manager - No active profile".into(),
+        None => "Profile Manager for AWS CLI - No active profile".into(),
     };
     let _ = tray.set_tooltip(Some(tooltip));
 }

@@ -242,8 +242,8 @@ jobs:
           spctl -a -vvv -t exec "$APP"
           xcrun stapler validate "$APP"
 
-      # The release assets under the 1.x asset names (what 1.x installs download to update
-      # themselves), electron-updater manifests for them (latest.yml, latest-linux.yml,
+      # The release assets under their release names, electron-updater manifests for them (1.x
+      # installs read the file names from these to update themselves) (latest.yml, latest-linux.yml,
       # latest-mac.yml), the Tauri updater bundles with their .sig files, and the Linux .deb.
       - name: Stage release assets and the 1.x update bridge
         shell: bash
@@ -258,18 +258,18 @@ jobs:
           case "$RUNNER_OS" in
             Windows)
               EXE="$(one $B/nsis/*-setup.exe)"
-              cp "$EXE" "$OUT/AWS-Profile-Manager-Setup.exe"; sig "$EXE" "$OUT/AWS-Profile-Manager-Setup.exe" ;;
+              cp "$EXE" "$OUT/Profile-Manager-for-AWS-CLI-Setup.exe"; sig "$EXE" "$OUT/Profile-Manager-for-AWS-CLI-Setup.exe" ;;
             Linux)
               APPIMAGE="$(one $B/appimage/*.AppImage)"
-              cp "$APPIMAGE" "$OUT/AWS-Profile-Manager.AppImage"; sig "$APPIMAGE" "$OUT/AWS-Profile-Manager.AppImage"
-              cp "$(one $B/deb/*.deb)" "$OUT/AWS-Profile-Manager.deb" ;;
+              cp "$APPIMAGE" "$OUT/Profile-Manager-for-AWS-CLI.AppImage"; sig "$APPIMAGE" "$OUT/Profile-Manager-for-AWS-CLI.AppImage"
+              cp "$(one $B/deb/*.deb)" "$OUT/Profile-Manager-for-AWS-CLI.deb" ;;
             macOS)
               # Squirrel.Mac (1.x) installs a zip of the .app (ditto keeps signatures and symlinks);
               # Tauri's updater uses the .app.tar.gz.
-              ditto -c -k --sequesterRsrc --keepParent "$(one $M/macos/*.app)" "$OUT/AWS-Profile-Manager.zip"
-              cp "$(one $M/dmg/*.dmg)" "$OUT/AWS-Profile-Manager.dmg"
+              ditto -c -k --sequesterRsrc --keepParent "$(one $M/macos/*.app)" "$OUT/Profile-Manager-for-AWS-CLI.zip"
+              cp "$(one $M/dmg/*.dmg)" "$OUT/Profile-Manager-for-AWS-CLI.dmg"
               for T in "$M"/macos/*.app.tar.gz; do
-                cp "$T" "$OUT/AWS-Profile-Manager.app.tar.gz"; sig "$T" "$OUT/AWS-Profile-Manager.app.tar.gz"
+                cp "$T" "$OUT/Profile-Manager-for-AWS-CLI.app.tar.gz"; sig "$T" "$OUT/Profile-Manager-for-AWS-CLI.app.tar.gz"
               done ;;
           esac
           node .github/scripts/electron-updater-manifests.mjs "$(node -p "require('./app/package.json').version")" "$OUT"
@@ -383,14 +383,14 @@ jobs:
         run: |
           $version = node -p "require('./app/package.json').version"
           powershell -NoProfile -ExecutionPolicy Bypass -File app/src-tauri/windows/msix/build-msix.ps1 `
-            -Exe app/src-tauri/target/release/aws-profile-manager.exe -Version $version -OutDir "$env:RUNNER_TEMP/msix"
+            -Exe app/src-tauri/target/release/profile-manager-for-aws-cli.exe -Version $version -OutDir "$env:RUNNER_TEMP/msix"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload MSIX
         uses: actions/upload-artifact@v4
         with:
           name: tauri-msix
-          path: ${{ runner.temp }}/msix/AWS-Profile-Manager.msix
+          path: ${{ runner.temp }}/msix/Profile-Manager-for-AWS-CLI.msix
           if-no-files-found: error
           # Releases keep it 90 days: it is uploaded to the Store by hand (docs/microsoft-store.md, section 5).
           retention-days: ${{ inputs.release && 90 || 14 }}

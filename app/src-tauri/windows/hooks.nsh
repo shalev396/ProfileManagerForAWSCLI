@@ -1,5 +1,6 @@
 ; Installer hooks (bundle.windows.nsis.installerHooks): move users of the Electron build (1.x)
-; to this version. Included by Tauri's installer.nsi, which already provides LogicLib,
+; and of 2.0.0/2.0.1 (the same app under its old name) to this version.
+; Included by Tauri's installer.nsi, which already provides LogicLib,
 ; FileFunc (GetParent, GetOptions), StrFunc (StrLoc) and nsis_tauri_utils.
 ;
 ; PREINSTALL, before any file or shortcut of this version is written:
@@ -9,16 +10,21 @@
 ;      build does not set deleteAppDataOnUninstall and we do not pass --delete-app-data), and it
 ;      removes its own shortcuts, which have the same names as ours; that is why this runs
 ;      before ours are created and not after.
+;   4. do the same for 2.0.0/2.0.1, which were released as "AWS Profile Manager". Tauri names the
+;      install folder, the uninstall entry and the start-at-login entry after the product, so
+;      without this both versions would stay installed.
 ; POSTINSTALL:
-;   4. if 1.x started at login, register this version the same way right away (an update from
-;      1.x may finish without starting the app), and leave a marker so the app records it;
-;   5. when started by the 1.x auto-updater (electron-updater passes --updated, plus /S and
+;   5. if the old version started at login, register this version the same way right away (an update
+;      may finish without starting the app), and leave a marker so the app records it;
+;   6. when started by the 1.x auto-updater (electron-updater passes --updated, plus /S and
 ;      --force-run depending on how it installs), start the app again like electron-builder's
 ;      installer does.
 ; The 1.x data itself is copied by the app on its first start (src/migrate.rs).
 
 !define APM_ELECTRON_EXE "AWS Profile Manager.exe"
 !define APM_ELECTRON_UNINSTALLER "Uninstall AWS Profile Manager.exe"
+!define APM_OLD_PRODUCTNAME "AWS Profile Manager"
+!define APM_OLD_EXE "aws-profile-manager.exe"
 !define APM_UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall"
 !define APM_RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
 !define APM_STARTUP_APPROVED_KEY "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
@@ -42,7 +48,7 @@ Var ApmRc
     StrCpy $ApmHadElectronAutostart 1
     DeleteRegValue HKCU "${APM_RUN_KEY}" "${NAME}"
     DeleteRegValue HKCU "${APM_STARTUP_APPROVED_KEY}" "${NAME}"
-    DetailPrint "Removed the 1.x start-at-login entry ${NAME}"
+    DetailPrint "Removed the old start-at-login entry ${NAME}"
   ${EndIf}
 !macroend
 
@@ -101,6 +107,30 @@ Var ApmRc
   ${Loop}
 !macroend
 
+; Runs the 2.0.0/2.0.1 uninstaller silently. UninstallString is `"<dir>\uninstall.exe"`. It keeps
+; the app data (no /DELETEAPPDATA), which this version goes on using: the bundle ID is the same.
+!macro APM_UNINSTALL_OLD_NAME
+  ClearErrors
+  ReadRegStr $ApmStr HKCU "${APM_UNINSTALL_KEY}\${APM_OLD_PRODUCTNAME}" "UninstallString"
+  ${IfNot} ${Errors}
+    StrCpy $ApmPath $ApmStr 1
+    ${If} $ApmPath == '"'
+      StrCpy $ApmPath $ApmStr -1 1
+    ${Else}
+      StrCpy $ApmPath $ApmStr
+    ${EndIf}
+    ${If} ${FileExists} "$ApmPath"
+      ${GetParent} "$ApmPath" $ApmDir
+      DetailPrint "Removing the previous version (${APM_OLD_PRODUCTNAME}); your profiles are kept"
+      ; _?= runs the uninstaller in place and waits for it (it must be the last argument).
+      ExecWait '"$ApmPath" /S _?=$ApmDir' $ApmRc
+      DetailPrint "Uninstaller exit code: $ApmRc"
+      Delete "$ApmPath"
+      RMDir "$ApmDir"
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
   StrCpy $ApmHadElectronAutostart 0
   nsExec::Exec 'taskkill /F /T /IM "${APM_ELECTRON_EXE}"'
@@ -109,6 +139,12 @@ Var ApmRc
   !insertmacro APM_REMOVE_ELECTRON_RUN_VALUE "electron.app.AWS Profile Manager"
   !insertmacro APM_UNINSTALL_ELECTRON HKCU
   !insertmacro APM_UNINSTALL_ELECTRON HKLM
+
+  ; No /T: the 2.0.x updater starts this installer as a child of the app.
+  nsExec::Exec 'taskkill /F /IM "${APM_OLD_EXE}"'
+  Pop $ApmRc
+  !insertmacro APM_REMOVE_ELECTRON_RUN_VALUE "${APM_OLD_PRODUCTNAME}"
+  !insertmacro APM_UNINSTALL_OLD_NAME
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL

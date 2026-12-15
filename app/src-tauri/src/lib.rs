@@ -1,4 +1,4 @@
-//! AWS Profile Manager: Tauri backend.
+//! Profile Manager for AWS CLI: Tauri backend.
 
 mod accounts;
 mod aws_cli;
@@ -33,10 +33,12 @@ use crate::commands::AppState;
 /// Errors cross the IPC boundary as plain messages.
 pub type Res<T> = Result<T, String>;
 
-const APP_NAME: &str = "AWS Profile Manager";
+const APP_NAME: &str = "Profile Manager for AWS CLI";
+/// Product name of 2.0.0 and 2.0.1; their start-at-login entry is named after it.
+const OLD_APP_NAME: &str = "AWS Profile Manager";
 /// Upper bound for "sign out when the app quits" before exiting anyway.
 const QUIT_SIGN_OUT_TIMEOUT: Duration = Duration::from_secs(20);
-/// Written by the Windows installer when it removed the 1.x start-at-login entry, so the app
+/// Written by the Windows installer when it removed an older start-at-login entry, so the app
 /// registers its own (see windows/hooks.nsh).
 const ENABLE_AUTOSTART_MARKER: &str = "enable-autostart";
 
@@ -120,7 +122,7 @@ pub fn request_quit(app: &AppHandle) {
     });
 }
 
-/// Start-at-login carried over from 1.x by the Windows installer.
+/// Start-at-login carried over from 1.x or 2.0.0/2.0.1 by the Windows installer.
 fn apply_autostart_marker(app: &AppHandle, data_dir: &Path) {
     let marker = data_dir.join(ENABLE_AUTOSTART_MARKER);
     if !marker.exists() {
@@ -139,6 +141,39 @@ fn apply_autostart_marker(app: &AppHandle, data_dir: &Path) {
             });
         }
         Err(e) => log::warn!("[autostart] could not carry over start at login: {e}"),
+    }
+}
+
+/// The start-at-login entry 2.0.0 and 2.0.1 wrote on macOS and Linux (auto-launch: a LaunchAgent
+/// or an XDG autostart file named after the product).
+fn old_autostart_entry(home: &Path) -> PathBuf {
+    if cfg!(target_os = "macos") {
+        home.join("Library/LaunchAgents")
+            .join(format!("{OLD_APP_NAME}.plist"))
+    } else {
+        home.join(".config/autostart")
+            .join(format!("{OLD_APP_NAME}.desktop"))
+    }
+}
+
+/// Start at login carried over from the app's old name: the old entry points at an executable
+/// that no longer exists. On Windows the installer does this (windows/hooks.nsh).
+fn replace_old_autostart_entry(app: &AppHandle) {
+    if cfg!(debug_assertions) || cfg!(windows) {
+        return;
+    }
+    let Ok(home) = app.path().home_dir() else {
+        return;
+    };
+    let old = old_autostart_entry(&home);
+    if !old.is_file() {
+        return;
+    }
+    // The old entry goes only once the new one exists, so a failure is retried on the next start.
+    if let Err(e) = app.autolaunch().enable() {
+        log::warn!("[autostart] could not carry over start at login: {e}");
+    } else if let Err(e) = std::fs::remove_file(&old) {
+        log::warn!("[autostart] could not remove {}: {e}", old.display());
     }
 }
 
@@ -230,6 +265,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         prefs::update(&data_dir, |p| p.open_at_login_prompt_completed = true);
     }
     apply_autostart_marker(app, &data_dir);
+    replace_old_autostart_entry(app);
 
     let conn = db::open(&data_dir.join(migrate::DB_FILE))?;
     let files = aws_files::AwsFiles::new(aws_files::AwsEnv::from_process());

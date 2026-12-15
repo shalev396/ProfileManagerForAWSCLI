@@ -14,7 +14,7 @@ const EXACT_HOSTS: [&str; 5] = [
     "aws.amazon.com",
     "console.aws.amazon.com",
     "signin.aws.amazon.com",
-    "awsprofilemanager.shalev396.com",
+    "profilemanagerforawscli.shalev396.com",
 ];
 
 /// Host suffixes (subdomains), e.g. `us-east-1.console.aws.amazon.com`, `us-east-1.signin.aws`.
@@ -25,7 +25,7 @@ const HOST_SUFFIXES: [&str; 4] = [
     ".awsapps.com",
 ];
 
-const GITHUB_REPO_PATH: &str = "/shalev396/awsprofilemanager";
+const GITHUB_REPO_PATH: &str = "/shalev396/profilemanagerforawscli";
 
 /// Allowlist for URLs handed to the OS browser. Anything else (other hosts, non-https schemes,
 /// credentials or ports in the URL) is refused.
@@ -167,8 +167,8 @@ mod tests {
             "https://us-east-1.signin.aws/v1/authorize?x=1",
             "https://us-east-1.signin.aws.amazon.com/v1/authorize?x=1",
             "https://d-123.awsapps.com/start/#/device",
-            "https://github.com/shalev396/AWSProfileManager/issues",
-            "https://awsprofilemanager.shalev396.com",
+            "https://github.com/shalev396/ProfileManagerForAWSCLI/issues",
+            "https://profilemanagerforawscli.shalev396.com",
             "https://device.sso.eu-west-1.amazonaws.com/?user_code=ABCD-EFGH",
         ] {
             assert!(is_allowed_external_url(ok), "{ok}");
@@ -180,7 +180,7 @@ mod tests {
             "https://user:pw@console.aws.amazon.com/",
             "https://console.aws.amazon.com:8443/",
             "https://github.com/someone/else",
-            "https://github.com/shalev396/AWSProfileManagerX",
+            "https://github.com/shalev396/ProfileManagerForAWSCLIX",
             "https://device.sso.evil.com.amazonaws.com/",
             "file:///etc/passwd",
             "javascript:alert(1)",

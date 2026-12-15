@@ -5,7 +5,7 @@
   sign-msix-test.ps1.
 
 .EXAMPLE
-  powershell -File build-msix.ps1 -Exe ..\..\target\release\aws-profile-manager.exe -Version 2.0.0 -OutDir out
+  powershell -File build-msix.ps1 -Exe ..\..\target\release\profile-manager-for-aws-cli.exe -Version 2.0.0 -OutDir out
 
   Identity values (Partner Center → the app → Product identity) come from the parameters or the
   MSIX_IDENTITY_NAME / MSIX_PUBLISHER / MSIX_PUBLISHER_DISPLAY_NAME environment variables. Without
@@ -21,9 +21,9 @@ param(
 )
 $ErrorActionPreference = "Stop"
 
-if (-not $IdentityName) { $IdentityName = "AWSProfileManager.Test"; Write-Warning "MSIX_IDENTITY_NAME not set: using a test identity" }
-if (-not $Publisher) { $Publisher = "CN=AWSProfileManagerTest"; Write-Warning "MSIX_PUBLISHER not set: using a test publisher" }
-if (-not $PublisherDisplayName) { $PublisherDisplayName = "AWS Profile Manager (test)" }
+if (-not $IdentityName) { $IdentityName = "ProfileManagerForAWSCLI.Test"; Write-Warning "MSIX_IDENTITY_NAME not set: using a test identity" }
+if (-not $Publisher) { $Publisher = "CN=ProfileManagerForAWSCLITest"; Write-Warning "MSIX_PUBLISHER not set: using a test publisher" }
+if (-not $PublisherDisplayName) { $PublisherDisplayName = "Profile Manager for AWS CLI (test)" }
 # The Store requires a four-part version whose last part is 0.
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version must look like 2.0.0, got '$Version'" }
 $msixVersion = "$Version.0"
@@ -32,7 +32,7 @@ $OutDir = [IO.Path]::GetFullPath($OutDir)
 $stage = Join-Path $OutDir "stage"
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force (Join-Path $stage "Assets") | Out-Null
-Copy-Item $Exe (Join-Path $stage "aws-profile-manager.exe")
+Copy-Item $Exe (Join-Path $stage "profile-manager-for-aws-cli.exe")
 
 # Tile, taskbar and Store logos, drawn from the app icon at the sizes the manifest names.
 # Square44x44Logo.targetsize-* are the taskbar / Start / tray-overflow sizes; "altform-unplated"
@@ -85,6 +85,6 @@ function Invoke-Tool([string] $exe, [string[]] $toolArgs) {
 $priConfig = Join-Path $OutDir "priconfig.xml"
 Invoke-Tool "makepri.exe" @("createconfig", "/cf", $priConfig, "/dq", "en-US", "/o")
 Invoke-Tool "makepri.exe" @("new", "/pr", $stage, "/cf", $priConfig, "/mn", (Join-Path $stage "AppxManifest.xml"), "/of", (Join-Path $stage "resources.pri"), "/o")
-$msix = Join-Path $OutDir "AWS-Profile-Manager.msix"
+$msix = Join-Path $OutDir "Profile-Manager-for-AWS-CLI.msix"
 Invoke-Tool "makeappx.exe" @("pack", "/d", $stage, "/p", $msix, "/o")
 Write-Host "Unsigned MSIX: $msix (identity $IdentityName, version $msixVersion)"

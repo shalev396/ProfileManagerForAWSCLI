@@ -510,7 +510,7 @@ const App: React.FC = () => {
         <div style={styles.appShellInner}>
           <AppHeader
             iconDataUrl={appIconDataUrl}
-            title="AWS Profile Manager"
+            title="Profile Manager for AWS CLI"
             subtitle="Switch the default AWS CLI profile with browser sign-in (AWS sign-in or IAM Identity Center). No long-lived keys."
             activeProfileLabel={activeProfileLabel}
           />
@@ -521,7 +521,7 @@ const App: React.FC = () => {
               <div style={styles.switchBannerSso}>
                 <div style={styles.switchBannerBody}>
                   <span>
-                    Start AWS Profile Manager when you sign in to this computer? It stays in the
+                    Start Profile Manager for AWS CLI when you sign in to this computer? It stays in the
                     system tray until you open it. You can change this anytime in Settings.
                   </span>
                   <button

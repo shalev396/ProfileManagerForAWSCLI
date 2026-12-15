@@ -4,7 +4,7 @@
   be installed before Store submission. Never upload a package signed this way; the Store signs it.
 
 .EXAMPLE
-  powershell -File sign-msix-test.ps1 -Msix out\AWS-Profile-Manager.msix -Publisher "CN=AWSProfileManagerTest"
+  powershell -File sign-msix-test.ps1 -Msix out\Profile-Manager-for-AWS-CLI.msix -Publisher "CN=ProfileManagerForAWSCLITest"
 
   -Publisher must equal the Publisher the package was built with. Then, once, in an elevated
   PowerShell: Import-Certificate -FilePath <the .cer printed below> -CertStoreLocation Cert:\LocalMachine\TrustedPeople
@@ -16,10 +16,10 @@ param(
 )
 $ErrorActionPreference = "Stop"
 
-$cert = Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Subject -eq $Publisher -and $_.FriendlyName -eq "AWS Profile Manager MSIX test" } | Select-Object -First 1
+$cert = Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Subject -eq $Publisher -and $_.FriendlyName -eq "Profile Manager for AWS CLI MSIX test" } | Select-Object -First 1
 if (-not $cert) {
   $cert = New-SelfSignedCertificate -Type Custom -Subject $Publisher -KeyUsage DigitalSignature `
-    -FriendlyName "AWS Profile Manager MSIX test" -CertStoreLocation Cert:\CurrentUser\My `
+    -FriendlyName "Profile Manager for AWS CLI MSIX test" -CertStoreLocation Cert:\CurrentUser\My `
     -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
 }
 $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" |
