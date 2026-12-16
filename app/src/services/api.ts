@@ -43,6 +43,8 @@ interface LoginAccountInput {
   displayName?: string;
   region: string;
   output: string;
+  /** 12-digit AWS account id, or empty when the first sign-in should pin it. */
+  awsAccountId?: string;
   logoPath?: string;
 }
 

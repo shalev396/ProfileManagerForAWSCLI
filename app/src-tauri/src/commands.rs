@@ -77,6 +77,9 @@ pub struct LoginPayload {
     #[serde(default)]
     region: String,
     output: Option<String>,
+    /// Empty until the user types one, or until the first successful sign-in pins it.
+    #[serde(default)]
+    aws_account_id: String,
     logo_path: Option<String>,
 }
 
@@ -157,6 +160,7 @@ pub fn accounts_create_login(
             display_name: data.display_name,
             region: data.region,
             output: or_default(data.output, "json"),
+            aws_account_id: Some(data.aws_account_id),
             logo_path,
         })
     })();
@@ -167,29 +171,34 @@ pub fn accounts_create_login(
 }
 
 #[tauri::command]
-pub fn accounts_update_login(
+pub async fn accounts_update_login(
     app: AppHandle,
     state: State<'_, AppState>,
     data: LoginPayload,
-) -> Value {
-    let result = (|| {
+) -> Result<Value, ()> {
+    let result = async {
         assert_region(&data.region)?;
         let logo_path = resolve_logo(&state, data.logo_path)?;
-        state.svc.update_login_account(
-            &data.id.unwrap_or_default(),
-            LoginInput {
-                profile_name: String::new(),
-                display_name: data.display_name,
-                region: data.region,
-                output: or_default(data.output, "json"),
-                logo_path,
-            },
-        )
-    })();
+        state
+            .svc
+            .update_login_account(
+                &data.id.clone().unwrap_or_default(),
+                LoginInput {
+                    profile_name: String::new(),
+                    display_name: data.display_name,
+                    region: data.region,
+                    output: or_default(data.output, "json"),
+                    aws_account_id: Some(data.aws_account_id),
+                    logo_path,
+                },
+            )
+            .await
+    }
+    .await;
     if result.is_ok() {
         notify_state_changed(&app);
     }
-    result.map_or_else(fail, |()| ok())
+    Ok(result.map_or_else(fail, |()| ok()))
 }
 
 #[tauri::command]

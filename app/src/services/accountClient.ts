@@ -63,6 +63,7 @@ export const accountClient = {
         profileName: data.profileName,
         region: data.region,
         output: data.output,
+        awsAccountId: data.awsAccountId?.trim() ?? "",
         ...(data.displayName !== undefined ? { displayName: data.displayName } : {}),
         ...(data.logoPath !== undefined ? { logoPath: data.logoPath } : {}),
       });
@@ -106,6 +107,7 @@ export const accountClient = {
         id: data.id,
         region: data.region,
         output: data.output,
+        awsAccountId: data.awsAccountId?.trim() ?? "",
         ...(data.displayName !== undefined ? { displayName: data.displayName } : {}),
         ...(data.logoPath !== undefined ? { logoPath: data.logoPath } : {}),
       });
