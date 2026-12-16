@@ -723,6 +723,9 @@ const App: React.FC = () => {
             const row = accounts.find((a) => a.id === awsLoginPrompt.accountId);
             return row?.name || row?.profileName || "profile";
           })()}
+          expectedAccountId={
+            accounts.find((a) => a.id === awsLoginPrompt.accountId)?.awsAccountId
+          }
           remote={awsLoginPrompt.remote}
           url={awsLoginPrompt.url}
           urlOpenable={awsLoginPrompt.openable}

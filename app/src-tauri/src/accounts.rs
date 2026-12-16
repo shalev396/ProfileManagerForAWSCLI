@@ -158,6 +158,9 @@ pub struct LoginInput {
     pub display_name: Option<String>,
     pub region: String,
     pub output: String,
+    /// `None` = unchanged on update, `Some("")` = not pinned, otherwise a 12-digit account id.
+    /// Sign-in is accepted only for this account once it is set.
+    pub aws_account_id: Option<String>,
     /// `None` = unchanged, `Some("")` = clear, otherwise an already validated path.
     pub logo_path: Option<String>,
 }
@@ -191,6 +194,18 @@ pub struct DeviceAuthorizationStarted {
 pub struct SsoLoginHooks {
     pub on_started: Box<dyn Fn(&DeviceAuthorizationStarted) + Send + Sync>,
     pub open_url: Box<dyn Fn(&str) + Send + Sync>,
+}
+
+/// Empty is allowed (the first successful sign-in pins the account). Otherwise 12 digits.
+fn normalize_aws_account_id(raw: &str) -> Res<String> {
+    let id = raw.trim();
+    if id.is_empty() {
+        return Ok(String::new());
+    }
+    if id.len() == 12 && id.chars().all(|c| c.is_ascii_digit()) {
+        return Ok(id.to_string());
+    }
+    Err("AWS account ID must be 12 digits".into())
 }
 
 /// Validates IAM Identity Center fields before they are written to `~/.aws/config`.
@@ -637,6 +652,8 @@ impl AccountService {
                 input.profile_name
             ));
         }
+        let aws_account_id =
+            normalize_aws_account_id(input.aws_account_id.as_deref().unwrap_or(""))?;
         let id = uuid::Uuid::new_v4().to_string();
         let t = now_iso();
         let logo_path = input
@@ -654,7 +671,7 @@ impl AccountService {
                 .unwrap_or(&input.profile_name)
                 .to_string(),
             auth_type: AuthType::Login,
-            aws_account_id: String::new(),
+            aws_account_id,
             profile_name: input.profile_name.clone(),
             role_name: String::new(),
             region: input.region.clone(),
@@ -674,12 +691,23 @@ impl AccountService {
         Ok(id)
     }
 
-    pub fn update_login_account(&self, id: &str, input: LoginInput) -> Res<()> {
+    pub async fn update_login_account(&self, id: &str, input: LoginInput) -> Res<()> {
         let row = self
             .row(id)?
             .filter(|r| r.auth_type == AuthType::Login)
             .ok_or("AWS sign-in account not found")?;
         assert_region(&input.region)?;
+        let aws_account_id = match &input.aws_account_id {
+            Some(v) => Some(normalize_aws_account_id(v)?),
+            None => None,
+        };
+        let pinned = aws_account_id
+            .clone()
+            .unwrap_or_else(|| row.aws_account_id.clone());
+        // A live session for a different account cannot stay once the pin changes.
+        if self.live_login_conflicts(&row.profile_name, &pinned)? {
+            self.sign_out(id).await?;
+        }
         let logo_path = self.next_logo(input.logo_path.as_deref(), &row);
         let name = match input.display_name.as_deref() {
             Some(d) if !d.trim().is_empty() => d.trim().to_string(),
@@ -690,6 +718,7 @@ impl AccountService {
             id,
             AccountPatch {
                 name: Some(name),
+                aws_account_id,
                 region: Some(input.region.clone()),
                 output: Some(normalize_output(&input.output)),
                 logo_path: Some(logo_path),
@@ -699,9 +728,31 @@ impl AccountService {
         let row = self.row(id)?.ok_or("Account not found")?;
         self.materialize(&row, None)?;
         if self.is_active(id)? && self.files.get_login_session(&row.profile_name)?.is_some() {
-            self.files.set_default_from_profile(&row.profile_name)?;
+            let session_account = self
+                .files
+                .get_login_session(&row.profile_name)?
+                .as_deref()
+                .and_then(account_id_from_login_session);
+            if pinned.is_empty() || session_account.as_deref() == Some(pinned.as_str()) {
+                self.files.set_default_from_profile(&row.profile_name)?;
+            }
         }
         Ok(())
+    }
+
+    /// True when this profile has a usable `aws login` cache for an account other than `pinned`.
+    /// An empty pin does not conflict: the next sign-in is what locks the account.
+    fn live_login_conflicts(&self, profile: &str, pinned: &str) -> Res<bool> {
+        if pinned.is_empty() {
+            return Ok(false);
+        }
+        let Some(session) = self.files.get_login_session(profile)? else {
+            return Ok(false);
+        };
+        if !self.files.login_cache_exists(&session) {
+            return Ok(false);
+        }
+        Ok(account_id_from_login_session(&session).as_deref() != Some(pinned))
     }
 
     /// Runs `aws login --profile P --region R [--remote]`. The CLI opens the browser (or, in remote
@@ -792,7 +843,20 @@ impl AccountService {
         // The CLI does not save --region when it has no terminal; make sure the profile keeps it.
         self.files
             .upsert_login_profile_config(profile, &row.region, &row.output)?;
-        if let Some(account) = account_id_from_login_session(&session) {
+        let signed_in_as = account_id_from_login_session(&session);
+        let expected = row.aws_account_id.trim();
+        if !expected.is_empty() && signed_in_as.as_deref() != Some(expected) {
+            return self
+                .reject_wrong_login_account(
+                    profile,
+                    &session,
+                    previous.as_deref(),
+                    expected,
+                    signed_in_as.as_deref(),
+                )
+                .await;
+        }
+        if let Some(account) = signed_in_as {
             self.patch(
                 &row.id,
                 AccountPatch {
@@ -805,6 +869,35 @@ impl AccountService {
             self.files.set_default_from_profile(profile)?;
         }
         Ok(self.cli.get_caller_identity(profile).await.ok())
+    }
+
+    /// Drops a sign-in for the wrong account and puts the previous session back.
+    /// `[default]` is left alone: it is only updated after a sign-in this profile accepts.
+    async fn reject_wrong_login_account(
+        &self,
+        profile: &str,
+        new_session: &str,
+        previous: Option<&str>,
+        expected: &str,
+        signed_in_as: Option<&str>,
+    ) -> Res<Option<CallerIdentity>> {
+        let logout_err = self.logout_login_profile(profile).await.err();
+        self.files.delete_login_cache_file(new_session);
+        self.files.set_login_session(profile, previous)?;
+        let mut message = match signed_in_as {
+            Some(got) => format!(
+                "Signed in as account {got}, but this profile is only for account {expected}. \
+                 Sign in to account {expected} and try again."
+            ),
+            None => format!(
+                "Signed in as an account this profile cannot use. This profile is only for \
+                 account {expected}. Sign in to account {expected} and try again."
+            ),
+        };
+        if logout_err.is_some() && self.files.login_cache_exists(new_session) {
+            message.push_str(" Signing that attempt out did not remove its cached credentials.");
+        }
+        Err(message)
     }
 
     /// Remote sign-in: forward the code the user pasted to the waiting `aws login --remote`.
@@ -1594,8 +1687,213 @@ mod tests {
         }
     }
 
+    /// CLI stand-in: `aws login` writes `login_session` from `session` into the config file.
+    struct LoginScript {
+        session: Arc<Mutex<String>>,
+        home: PathBuf,
+    }
+
+    impl Runner for LoginScript {
+        fn run(&self, _: &str, args: &[String], _: RunOptions) -> Running {
+            let (code, stdout, stderr) = if args.first().map(String::as_str) == Some("--version") {
+                (Some(0), "aws-cli/2.32.0 x".to_string(), String::new())
+            } else if args.first().map(String::as_str) == Some("login") {
+                let profile = args
+                    .iter()
+                    .skip_while(|a| a.as_str() != "--profile")
+                    .nth(1)
+                    .cloned();
+                let session = self.session.lock().expect("lock").clone();
+                let files = AwsFiles::new(crate::aws_files::AwsEnv {
+                    home: self.home.clone(),
+                    vars: HashMap::new(),
+                });
+                if let Some(profile) = profile {
+                    files
+                        .set_login_session(&profile, Some(&session))
+                        .expect("write login_session");
+                }
+                (Some(0), String::new(), String::new())
+            } else if args.first().map(String::as_str) == Some("logout") {
+                (Some(0), String::new(), String::new())
+            } else {
+                (Some(255), String::new(), "unused".to_string())
+            };
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            let _ = tx.send(RunResult {
+                code,
+                stdout,
+                stderr,
+                ..Default::default()
+            });
+            Running {
+                result: rx,
+                control: Arc::new(NoControl),
+            }
+        }
+    }
+
+    fn service_with_login(session: Arc<Mutex<String>>) -> (tempfile::TempDir, AccountService) {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join(".aws")).unwrap();
+        let home = dir.path().to_path_buf();
+        let files = AwsFiles::new(crate::aws_files::AwsEnv {
+            home: home.clone(),
+            vars: HashMap::new(),
+        });
+        let cli = AwsCli::new(
+            Arc::new(LoginScript { session, home }),
+            vec!["aws".into()],
+            vec![],
+            Box::new(|_: &Path| true),
+        );
+        let svc = AccountService::new(
+            db::open_in_memory(),
+            files,
+            cli,
+            memory_store(),
+            dir.path().join("logos"),
+        );
+        (dir, svc)
+    }
+
+    fn write_login_cache(svc: &AccountService, session: &str) {
+        let cache = svc.files.login_cache_file_path(session);
+        fs::create_dir_all(cache.parent().unwrap()).unwrap();
+        fs::write(&cache, "{}").unwrap();
+    }
+
+    #[tokio::test]
+    async fn first_sign_in_pins_the_account_it_actually_used() {
+        let session = Arc::new(Mutex::new(
+            "arn:aws:iam::111111111111:user/alice".to_string(),
+        ));
+        let (_dir, svc) = service_with_login(session);
+        let id = svc.create_login_account(login_input("dev")).unwrap();
+        svc.aws_sign_in(&id, false, Arc::new(|_| {})).await.unwrap();
+        assert_eq!(
+            svc.row(&id).unwrap().unwrap().aws_account_id,
+            "111111111111"
+        );
+    }
+
+    #[tokio::test]
+    async fn sign_in_for_another_account_is_thrown_away() {
+        let old = "arn:aws:iam::111111111111:user/alice";
+        let session = Arc::new(Mutex::new("arn:aws:iam::222222222222:user/bob".to_string()));
+        let (dir, svc) = service_with_login(session);
+        let mut input = login_input("dev");
+        input.aws_account_id = Some("111111111111".into());
+        let id = svc.create_login_account(input).unwrap();
+        svc.files.set_login_session("dev", Some(old)).unwrap();
+        write_login_cache(&svc, old);
+        let switched = svc.switch_account(&id).await;
+        assert!(switched.error.is_none(), "{:?}", switched.error);
+
+        let err = svc
+            .aws_sign_in(&id, false, Arc::new(|_| {}))
+            .await
+            .unwrap_err();
+        assert!(err.contains("222222222222"), "{err}");
+        assert!(err.contains("111111111111"), "{err}");
+        assert_eq!(
+            svc.row(&id).unwrap().unwrap().aws_account_id,
+            "111111111111"
+        );
+        assert_eq!(
+            svc.files.get_login_session("dev").unwrap().as_deref(),
+            Some(old)
+        );
+        let conf = fs::read_to_string(dir.path().join(".aws/config")).unwrap();
+        assert!(conf.contains(old));
+        assert!(!conf.contains("222222222222"), "{conf}");
+        assert!(svc.files.login_cache_exists(old));
+    }
+
+    #[tokio::test]
+    async fn first_sign_in_for_a_different_account_than_the_one_typed_is_rejected() {
+        let session = Arc::new(Mutex::new("arn:aws:iam::222222222222:user/bob".to_string()));
+        let (_dir, svc) = service_with_login(session);
+        let mut input = login_input("dev");
+        input.aws_account_id = Some("111111111111".into());
+        let id = svc.create_login_account(input).unwrap();
+        let err = svc
+            .aws_sign_in(&id, false, Arc::new(|_| {}))
+            .await
+            .unwrap_err();
+        assert!(
+            err.contains("222222222222") && err.contains("111111111111"),
+            "{err}"
+        );
+        assert_eq!(svc.files.get_login_session("dev").unwrap(), None);
+        assert_eq!(
+            svc.row(&id).unwrap().unwrap().aws_account_id,
+            "111111111111"
+        );
+    }
+
+    #[tokio::test]
+    async fn sign_in_as_another_user_in_the_same_account_is_kept() {
+        let session = Arc::new(Mutex::new("arn:aws:iam::111111111111:user/bob".to_string()));
+        let (_dir, svc) = service_with_login(session);
+        let mut input = login_input("dev");
+        input.aws_account_id = Some("111111111111".into());
+        let id = svc.create_login_account(input).unwrap();
+        svc.files
+            .set_login_session("dev", Some("arn:aws:iam::111111111111:user/alice"))
+            .unwrap();
+        svc.aws_sign_in(&id, false, Arc::new(|_| {})).await.unwrap();
+        assert_eq!(
+            svc.files.get_login_session("dev").unwrap().as_deref(),
+            Some("arn:aws:iam::111111111111:user/bob")
+        );
+        assert_eq!(
+            svc.row(&id).unwrap().unwrap().aws_account_id,
+            "111111111111"
+        );
+    }
+
     #[test]
-    fn legacy_accounts_are_read_only_and_can_be_removed_or_converted() {
+    fn login_account_id_must_be_twelve_digits_when_set() {
+        let (_dir, svc) = service();
+        let mut input = login_input("dev");
+        input.aws_account_id = Some("12345".into());
+        assert!(svc
+            .create_login_account(input)
+            .unwrap_err()
+            .contains("12 digits"));
+    }
+
+    #[tokio::test]
+    async fn editing_the_account_id_signs_out_a_different_live_session() {
+        let (_dir, svc) = service();
+        let mut input = login_input("dev");
+        input.aws_account_id = Some("111111111111".into());
+        let id = svc.create_login_account(input.clone()).unwrap();
+        let session = "arn:aws:iam::111111111111:user/alice";
+        svc.files.set_login_session("dev", Some(session)).unwrap();
+        write_login_cache(&svc, session);
+
+        input.aws_account_id = Some("111111111111".into());
+        svc.update_login_account(&id, input.clone()).await.unwrap();
+        assert!(svc.files.login_cache_exists(session));
+
+        input.aws_account_id = Some(String::new());
+        svc.update_login_account(&id, input.clone()).await.unwrap();
+        assert!(svc.files.login_cache_exists(session));
+        assert!(svc.row(&id).unwrap().unwrap().aws_account_id.is_empty());
+
+        input.aws_account_id = Some("222222222222".into());
+        svc.update_login_account(&id, input).await.unwrap();
+        assert!(!svc.files.login_cache_exists(session));
+        assert_eq!(
+            svc.row(&id).unwrap().unwrap().aws_account_id,
+            "222222222222"
+        );
+    }
+
+    #[tokio::test]
+    async fn legacy_accounts_are_read_only_and_can_be_removed_or_converted() {
         let (dir, svc) = service();
         let aws = dir.path().join(".aws");
         fs::write(
@@ -1635,7 +1933,10 @@ mod tests {
         let prod = list.iter().find(|l| l.profile_name == "prod").unwrap();
         assert_eq!(prod.access_key_id_masked.as_deref(), Some("AKIA…MPLE"));
         assert!(prod.keys_on_disk);
-        assert!(svc.update_login_account("L1", login_input("prod")).is_err());
+        assert!(svc
+            .update_login_account("L1", login_input("prod"))
+            .await
+            .is_err());
 
         let changed = svc.remove_legacy_keys("L1").unwrap();
         assert!(!changed.is_empty());

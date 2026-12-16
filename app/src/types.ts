@@ -51,6 +51,8 @@ export interface AccountFormData {
   ssoRoleName?: string;
   ssoRegion?: string;
   ssoSessionName?: string;
+  /** AWS sign-in: optional 12-digit account id. Blank until the first sign-in pins it. */
+  awsAccountId?: string;
   region: string;
   output: string;
   logoPath?: string;

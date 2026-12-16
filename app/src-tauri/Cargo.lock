@@ -3328,7 +3328,7 @@ dependencies = [
 
 [[package]]
 name = "profile-manager-for-aws-cli"
-version = "2.0.0"
+version = "2.0.3"
 dependencies = [
  "base64 0.22.1",
  "chacha20poly1305",

@@ -28,6 +28,7 @@ function emptyForm(): AccountFormData {
     ssoRoleName: "",
     ssoRegion: "",
     ssoSessionName: "",
+    awsAccountId: "",
     region: "us-east-1",
     output: "json",
     logoPath: "",
@@ -63,6 +64,7 @@ const AccountForm: React.FC<AccountFormProps> = ({
       ssoRoleName: account.roleName || "",
       ssoRegion: account.ssoRegion || "",
       ssoSessionName: account.ssoSessionName || "",
+      awsAccountId: account.awsAccountId || "",
       region: account.region || "us-east-1",
       output: account.output || "json",
       logoPath: account.logoPath || "",
@@ -87,6 +89,7 @@ const AccountForm: React.FC<AccountFormProps> = ({
           ssoRoleName: s.roleName || prev.ssoRoleName || "",
           ssoRegion: s.ssoRegion || prev.ssoRegion || "",
           ssoSessionName: s.ssoSessionName || prev.ssoSessionName || "",
+          awsAccountId: s.awsAccountId || prev.awsAccountId || "",
         };
       });
     });
@@ -132,6 +135,13 @@ const AccountForm: React.FC<AccountFormProps> = ({
     if (formData.authType === "login" && formData.profileName === "default") {
       setFormError('"default" is managed by the app when you activate a profile. Pick another name.');
       return;
+    }
+
+    if (formData.authType === "login" && formData.awsAccountId?.trim()) {
+      if (!/^\d{12}$/.test(formData.awsAccountId.trim())) {
+        setFormError("AWS account ID must be 12 digits");
+        return;
+      }
     }
 
     if (formData.authType === "sso") {
@@ -278,6 +288,27 @@ const AccountForm: React.FC<AccountFormProps> = ({
                 >
                   Learn more
                 </button>
+              </div>
+              <div style={styles.formGroup}>
+                <label style={styles.label} htmlFor="acct-loginAccountId">
+                  AWS account ID
+                </label>
+                <input
+                  type="text"
+                  id="acct-loginAccountId"
+                  name="awsAccountId"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={formData.awsAccountId || ""}
+                  onChange={handleChange}
+                  style={styles.input}
+                  placeholder="123456789012"
+                />
+                <small style={styles.hint}>
+                  Optional. If you set it, sign-in is accepted only for this account. Leave it
+                  blank to lock the profile to whichever account you sign in with the first time.
+                  Changing it to a different account signs this profile out.
+                </small>
               </div>
             </>
           )}

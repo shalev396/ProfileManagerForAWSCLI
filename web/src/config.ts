@@ -1,8 +1,8 @@
 /**
  * Microsoft Store product id ("Store ID" in Partner Center → Product identity, 12 characters).
- * Leave empty until the Store listing is live: Windows visitors then get the GitHub installer.
+ * Set now that the listing is live, so the Windows download opens the Microsoft Store.
  */
-export const MS_STORE_PRODUCT_ID = '';
+export const MS_STORE_PRODUCT_ID = '9NPF9MFVWWZ3';
 
 const SITE_HOST = 'profilemanagerforawscli.shalev396.com';
 const GITHUB_REPO = 'https://github.com/shalev396/ProfileManagerForAWSCLI';

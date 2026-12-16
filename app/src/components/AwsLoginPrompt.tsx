@@ -4,6 +4,8 @@ import { api } from "../services/api";
 
 interface AwsLoginPromptProps {
   accountLabel: string;
+  /** 12-digit account this profile accepts. Empty until the first sign-in pins one. */
+  expectedAccountId?: string;
   /** Remote (cross-device) mode: show the URL and ask for the authorization code. */
   remote: boolean;
   url: string | null;
@@ -17,6 +19,7 @@ interface AwsLoginPromptProps {
 /** Shown while `aws login` runs for an AWS sign-in profile. */
 const AwsLoginPrompt: React.FC<AwsLoginPromptProps> = ({
   accountLabel,
+  expectedAccountId,
   remote,
   url,
   urlOpenable,
@@ -63,6 +66,19 @@ const AwsLoginPrompt: React.FC<AwsLoginPromptProps> = ({
             <p style={styles.lead}>
               Complete sign-in for <strong>{accountLabel}</strong> in your browser. Sign in to the
               AWS console as usual, then allow access for the AWS CLI.
+              {expectedAccountId ? (
+                <>
+                  {" "}
+                  Choose AWS account <strong>{expectedAccountId}</strong>. A different account is
+                  not kept for this profile.
+                </>
+              ) : (
+                <>
+                  {" "}
+                  The account you sign in with is saved, and later sign-ins have to use that same
+                  account.
+                </>
+              )}
             </p>
             {url ? (
               <p style={styles.uriHint}>
@@ -85,8 +101,14 @@ const AwsLoginPrompt: React.FC<AwsLoginPromptProps> = ({
         ) : (
           <>
             <p style={styles.lead}>
-              Open this URL on any device, sign in to AWS for <strong>{accountLabel}</strong>, then
-              paste the authorization code it shows.
+              Open this URL on any device, sign in to AWS for <strong>{accountLabel}</strong>
+              {expectedAccountId ? (
+                <>
+                  {" "}
+                  (account <strong>{expectedAccountId}</strong> only)
+                </>
+              ) : null}
+              , then paste the authorization code it shows.
             </p>
             {url ? (
               <div style={styles.urlBox}>
