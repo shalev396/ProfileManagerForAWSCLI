@@ -1788,7 +1788,7 @@ mod tests {
         svc.files.set_login_session("dev", Some(old)).unwrap();
         write_login_cache(&svc, old);
         let switched = svc.switch_account(&id).await;
-        assert!(switched.error.is_none(), "{:?}", switched.error);
+        assert!(switched.error.is_none());
 
         let err = svc
             .aws_sign_in(&id, false, Arc::new(|_| {}))
@@ -1806,7 +1806,7 @@ mod tests {
         );
         let conf = fs::read_to_string(dir.path().join(".aws/config")).unwrap();
         assert!(conf.contains(old));
-        assert!(!conf.contains("222222222222"), "{conf}");
+        assert!(!conf.contains("222222222222"));
         assert!(svc.files.login_cache_exists(old));
     }
 

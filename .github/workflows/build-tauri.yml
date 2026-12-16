@@ -230,7 +230,19 @@ jobs:
           NO_UPDATER_CONFIG: ${{ (env.HAS_UPDATER_KEY != 'true' && !inputs.release) && '--config src-tauri/tauri.no-updater.conf.json' || '' }}
         run: |
           # shellcheck disable=SC2086 # both expand to zero or more separate arguments
-          npx tauri build ${{ matrix.args }} $NO_UPDATER_CONFIG --ci
+          build() { npx tauri build ${{ matrix.args }} $NO_UPDATER_CONFIG --ci; }
+          # Linux packaging downloads linuxdeploy from GitHub, which sometimes returns 504.
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            ok=0
+            for attempt in 1 2 3; do
+              if build; then ok=1; break; fi
+              echo "Linux build failed on attempt ${attempt}. Retrying in 20s."
+              sleep 20
+            done
+            [ "$ok" -eq 1 ]
+          else
+            build
+          fi
 
       - name: Verify macOS signature and notarization
         if: runner.os == 'macOS' && env.APPLE_SIGNING_IDENTITY != ''
